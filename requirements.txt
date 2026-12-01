@@ -15,7 +15,7 @@ molecule>=26.11.0
 molecule-plugins[docker]>=26.11.0
 pytest>=9.2.0
 pytest-testinfra>=10.2.2
-PyYAML>=6.0.3
+PyYAML>=6.0.4
 
 # Ansible collections (installed via ansible-galaxy, listed for reference)
 # ansible-galaxy collection install community.general
