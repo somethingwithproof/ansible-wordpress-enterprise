@@ -19,6 +19,14 @@
     - ansible_facts.distribution_major_version | int < 10
   become: true
 
+- name: Refresh the distribution facts after installing the Remi repository
+  # The repository RPM can upgrade rocky-release during the first converge.
+  ansible.builtin.setup:
+    gather_subset: ['!all', '!min', distribution]
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - ansible_facts.distribution_major_version | int < 10
+
 - name: Enable the requested Remi PHP stream
   ansible.builtin.command:
     cmd: "dnf module enable php:remi-{{ wordpress_php_version }} -y"
