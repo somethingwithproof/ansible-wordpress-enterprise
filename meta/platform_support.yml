@@ -47,8 +47,8 @@ ansible_controllers:
     ansible: ">=14.6.0,<15.0.0"
     ansible-core: ">=2.21.6,<2.22.0"
   - python_marker: 'python_version >= "3.13"'
-    ansible: ">=15.0.0,<16.0.0"
-    ansible-core: ">=2.22.0,<2.23.0"
+    ansible: ">=15.1.0,<16.0.0"
+    ansible-core: ">=2.22.1,<2.23.0"
 
 distributions:
   - meta_name: EL
