@@ -6,7 +6,7 @@ name: Security Tests
 on:
   # Pull requests and pushes run these assertions through the main CI
   # Molecule verifier. Keep this workflow for an independent daily audit and
-  # explicit operator runs so self-hosted jobs cannot collide on container names.
+  # explicit operator runs.
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
@@ -21,7 +21,7 @@ permissions:
 jobs:
   security-hardening-tests:
     name: Security Hardening Tests
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     steps:
@@ -54,7 +54,7 @@ jobs:
 
   security-compliance-check:
     name: Security Compliance Check
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-24.04
     needs: security-hardening-tests
     timeout-minutes: 5
 
