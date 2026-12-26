@@ -93,7 +93,8 @@ Core CI uses GitHub-hosted Ubuntu 24.04 for lint, unit tests, all four Molecule
 scenarios and native package checks. Each job gets an isolated runner with
 Docker, so pull requests and releases do not depend on the shared ephemeral
 self-hosted queue or compete for identically named containers. The scheduled
-`Security Tests` workflow reruns the complete contract daily.
+`Security Tests` workflow reruns the default scenario daily, also on
+GitHub-hosted Ubuntu 24.04.
 
 With logging enabled, verification writes `verification-report.txt` in
 `wordpress_log_dir`. This snapshot changes only when the observed deployment
