@@ -354,11 +354,11 @@
   vars:
     # Activating both would switch a live site twice on every run.
     wordpress_custom_theme_is_active: >-
-      {{ wordpress_custom_themes | default([], true) | selectattr('activate', 'defined') | selectattr('activate')
-         | rejectattr('name', 'in', wordpress_absent_custom_themes) | list | length > 0 }}
-    wordpress_absent_custom_themes: >-
-      {{ wordpress_custom_themes | default([], true) | selectattr('state', 'defined')
-         | selectattr('state', 'equalto', 'absent') | map(attribute='name') | list }}
+      {{ (wordpress_active_themes | rejectattr('state', 'defined') | list
+          + wordpress_active_themes | selectattr('state', 'defined') | selectattr('state', 'equalto', 'present') | list)
+         | length > 0 }}
+    wordpress_active_themes: >-
+      {{ wordpress_custom_themes | default([], true) | selectattr('activate', 'defined') | selectattr('activate') | list }}
 
 - name: Flush WordPress rewrite rules
   ansible.builtin.command:

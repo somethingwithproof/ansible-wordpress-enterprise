@@ -14,8 +14,8 @@ SPDX-License-Identifier: MIT
 - Install `wordpress_custom_plugins` and `wordpress_custom_themes` in a normal
   run. The role accepted both lists but ignored them. Both are empty by default;
   review them before upgrading if you have set them. The validation phase now
-  rejects entries without a `.zip` source URL and names that the standard lists
-  also contain. Installed items are not replaced unless `force` is set.
+  rejects entries without an `https://` source URL that ends in `.zip`, names that
+  the standard lists also contain, and more than one active custom theme. Installed items are not replaced unless `force` is set.
 - Add HTTP and HTTPS contracts for Ubuntu 26.04/PHP 8.5, Debian 13/PHP 8.4,
   and Rocky Linux 10/PHP 8.3 while retaining Ubuntu 24.04 LTS and Enterprise
   Linux 9 with PHP 8.3.

@@ -173,7 +173,7 @@ wordpress_plugins:
     version: "latest"
     state: "present"
 
-# Additional custom plugins, installed from .zip URLs. `name` must be the directory
+# Additional custom plugins, installed from https:// .zip URLs. `name` must be the directory
 # inside the archive and must not also appear in wordpress_plugins. Installed
 # plugins are not replaced unless `force` is true, `activate: true` is applied on
 # every run, and entries with state "absent" are skipped, not removed.
@@ -204,11 +204,12 @@ wordpress_themes:
     state: "present"
     activate: false
 
-# Additional custom themes, installed from .zip URLs. `name` must be the directory
+# Additional custom themes, installed from https:// .zip URLs. `name` must be the directory
 # inside the archive and must not also appear in wordpress_themes. Installed
 # themes are not replaced unless `force` is true, `activate: true` is applied on
 # every run, and entries with state "absent" are skipped, not removed.
-# An active custom theme takes the place of an active one in wordpress_themes.
+# Only one custom theme can be active. It takes the place of an active one in
+# wordpress_themes.
 wordpress_custom_themes: []
 # Example:
 # wordpress_custom_themes:
