@@ -126,7 +126,7 @@
 
 - name: Report a missing WP-CLI bash completion
   ansible.builtin.debug:
-    msg: "wp-cli bash completion was not installed: {{ wordpress_wpcli_completion.msg | default('') }}"
+    msg: "wp-cli bash completion could not be downloaded or checked: {{ wordpress_wpcli_completion.msg | default('') }}"
   when:
     - not wordpress_wpcli_completion.skipped | default(false)
     - not wordpress_wpcli_completion.changed | default(false)

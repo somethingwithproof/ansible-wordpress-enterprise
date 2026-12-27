@@ -158,4 +158,4 @@ def test_optional_completion_is_retried_but_never_stops_a_run(
     assert result.returncode == 0, result.stdout + result.stderr
     assert len(seen) == requests
     assert target.exists() is installed
-    assert ("was not installed" in result.stdout) is (failures > 5)
+    assert ("could not be downloaded" in result.stdout) is (failures > 5)
