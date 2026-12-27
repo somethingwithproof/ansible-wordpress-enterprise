@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
 # SPDX-License-Identifier: MIT
-"""Downloads must survive a brief server error and be installed from where they were saved."""
+"""Downloads must survive a brief server error and never install a stale archive."""
 
 from __future__ import annotations
 
@@ -10,8 +10,7 @@ import pytest
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MODULES = ("get_url", "apt_key", "rpm_key")
-SALTS = "Generate WordPress salts if not defined"
+REMOTE_PACKAGES = ("https://", "{{ wordpress_remi_repo_url }}")
 
 
 def _tasks(entries: list[dict]):
@@ -21,27 +20,25 @@ def _tasks(entries: list[dict]):
             yield from _tasks(task.get(section, []))
 
 
-def _all_tasks():
-    for path in sorted((ROOT / "tasks").glob("*.yml")):
-        for task in _tasks(yaml.safe_load(path.read_text())):
-            yield path.name, task
+def _is_download(task: dict) -> bool:
+    if task.get("failed_when") is False:
+        return False
+    for module in ("get_url", "apt_key", "rpm_key"):
+        arguments = task.get(f"ansible.builtin.{module}")
+        if arguments:
+            return arguments.get("state") != "absent"
+    package = task.get("ansible.builtin.dnf", {}).get("name", "")
+    return isinstance(package, str) and package.startswith(REMOTE_PACKAGES)
 
 
 def _downloads():
-    for name, task in _all_tasks():
-        for module in MODULES:
-            arguments = task.get(f"ansible.builtin.{module}")
-            if (
-                arguments
-                and arguments.get("state") != "absent"
-                and task.get("failed_when") is not False
-            ):
-                yield pytest.param(task, id=f"{name}: {task['name']}")
-        if task.get("name") == SALTS:
-            yield pytest.param(task, id=f"{name}: {SALTS}")
+    for path in sorted((ROOT / "tasks").glob("*.yml")):
+        for task in _tasks(yaml.safe_load(path.read_text())):
+            if _is_download(task):
+                yield pytest.param(task, id=f"{path.name}: {task['name']}")
 
 
-@pytest.mark.parametrize("task", _downloads())
+@pytest.mark.parametrize("task", list(_downloads()))
 def test_required_download_is_retried(task: dict) -> None:
     assert task["until"] == f"{task['register']} is succeeded"
     assert task["retries"] >= 3
@@ -49,12 +46,18 @@ def test_required_download_is_retried(task: dict) -> None:
 
 
 @pytest.mark.parametrize("kind", ["plugin", "theme"])
-def test_custom_archive_is_installed_from_its_download_path(kind: str) -> None:
+def test_custom_archive_is_installed_from_its_own_directory(kind: str) -> None:
     path = ROOT / "tasks" / f"{kind}s.yml"
-    tasks = {task["name"]: task for task in _tasks(yaml.safe_load(path.read_text()))}
-    saved = tasks[f"Download custom {kind} archives"]["ansible.builtin.get_url"]["dest"]
-    command = tasks[f"Install custom {kind}s via WP-CLI"]["ansible.builtin.command"]["cmd"]
-    removed = tasks[f"Clean up downloaded {kind} archives"]["ansible.builtin.file"]["path"]
+    entries = yaml.safe_load(path.read_text())
+    tasks = {task["name"]: task for task in _tasks(entries)}
+    block = next(task for task in entries if "always" in task)
+    download = tasks[f"Download custom {kind} archives"]
+    install = tasks[f"Install custom {kind}s via WP-CLI"]
+    saved = download["ansible.builtin.get_url"]["dest"]
+    directory = tasks[f"Create a download directory for custom {kind}s"]
+    cleanup = block["always"][0]["ansible.builtin.file"]
 
-    assert f"{kind} install {saved} " in " ".join(command.split()) + " "
-    assert removed == saved
+    assert f"{kind} install {saved} " in install["ansible.builtin.command"]["cmd"].replace("\n", " ") + " "
+    assert saved.startswith("{{ " + directory["register"] + ".path }}/")
+    assert cleanup == {"path": "{{ " + directory["register"] + ".path }}", "state": "absent"}
+    assert install["when"] == download["when"]

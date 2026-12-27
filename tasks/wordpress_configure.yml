@@ -3,18 +3,6 @@
 ---
 # WordPress Configuration Tasks
 
-- name: Generate WordPress salts if not defined
-  ansible.builtin.uri:
-    url: https://api.wordpress.org/secret-key/1.1/salt/
-    return_content: true
-  register: wordpress_salts_api
-  when:
-    - wordpress_auth_key is not defined or wordpress_auth_key == ""
-    - not wordpress_installed.stat.exists
-  retries: 5
-  delay: 10
-  until: wordpress_salts_api is succeeded
-
 - name: Create wp-config.php from template
   ansible.builtin.template:
     src: wp-config.php.j2

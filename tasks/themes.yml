@@ -38,17 +38,57 @@
   when: wordpress_custom_themes | default([]) | length > 0
 
   block:
-    - name: Download custom theme archives
-      ansible.builtin.get_url:
-        url: "{{ item.source }}"
-        dest: "/tmp/wordpress-theme-{{ item.name }}.zip"
-        mode: "0644"
-        timeout: 30
-      loop: "{{ wordpress_custom_themes | default([]) }}"
+    - name: Require a zip archive for each custom theme
+      ansible.builtin.assert:
+        that: item.source.endswith('.zip')
+        fail_msg: "The source of custom theme {{ item.name }} must be a URL that ends in .zip."
+        quiet: true
+      loop: "{{ wordpress_custom_themes }}"
       when:
         - item.state | default('present') == 'present'
         - item.source is defined
-        - item.source.endswith(('.zip', '.tar.gz'))
+
+    - name: Check which custom themes are installed
+      ansible.builtin.stat:
+        path: "{{ wordpress_install_dir }}/wp-content/themes/{{ item.name }}"
+      loop: "{{ wordpress_custom_themes }}"
+      become: true
+      register: wordpress_custom_theme_paths
+
+    # A new directory for each run: a leftover or planted archive in a
+    # predictable /tmp path must never be installed.
+    - name: Create a download directory for custom themes
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: wordpress-themes-
+      become: true
+      check_mode: false
+      changed_when: false
+      register: wordpress_custom_theme_directory
+
+    - name: Let the web user read the custom theme downloads
+      ansible.builtin.file:
+        path: "{{ wordpress_custom_theme_directory.path }}"
+        state: directory
+        mode: "0755"
+      become: true
+      check_mode: false
+      changed_when: false
+
+    - name: Download custom theme archives
+      ansible.builtin.get_url:
+        url: "{{ item.item.source }}"
+        dest: "{{ wordpress_custom_theme_directory.path }}/{{ item.item.name }}.zip"
+        mode: "0644"
+        timeout: 30
+      loop: "{{ wordpress_custom_theme_paths.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when:
+        - item.item.state | default('present') == 'present'
+        - item.item.source is defined
+        - not item.stat.exists or item.item.force | default(false)
+      become: true
       register: wordpress_custom_theme_download
       retries: 5
       delay: 10
@@ -57,23 +97,31 @@
     - name: Install custom themes via WP-CLI
       ansible.builtin.command:
         cmd: >-
-          {{ wordpress_wpcli_bin }} theme install /tmp/wordpress-theme-{{ item.name }}.zip
-          {% if item.force | default(false) %}--force{% endif %}
+          {{ wordpress_wpcli_bin }} theme install {{ wordpress_custom_theme_directory.path }}/{{ item.item.name }}.zip
+          {% if item.item.force | default(false) %}--force{% endif %}
           --path={{ wordpress_install_dir }}
-      loop: "{{ wordpress_custom_themes | default([]) }}"
+      loop: "{{ wordpress_custom_theme_paths.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
       when:
-        - item.state | default('present') == 'present'
-        - item.source is defined
+        - item.item.state | default('present') == 'present'
+        - item.item.source is defined
+        - not item.stat.exists or item.item.force | default(false)
       become: true
       become_user: "{{ wordpress_system_user }}"
       register: custom_theme_install_result
       changed_when: "'Success: Installed' in custom_theme_install_result.stdout"
 
+  always:
     - name: Clean up downloaded theme archives
       ansible.builtin.file:
-        path: "/tmp/wordpress-theme-{{ item.name }}.zip"
+        path: "{{ wordpress_custom_theme_directory.path }}"
         state: absent
-      loop: "{{ wordpress_custom_themes | default([]) }}"
+      become: true
+      check_mode: false
+      changed_when: false
+      when: wordpress_custom_theme_directory.path is defined
+
 - name: Activate WordPress theme
   ansible.builtin.command:
     cmd: "{{ wordpress_wpcli_bin }} theme activate {{ item.name }} --path={{ wordpress_install_dir }}"

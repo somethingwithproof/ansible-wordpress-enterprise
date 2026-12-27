@@ -84,6 +84,10 @@
     - ansible_facts.os_family == "RedHat"
     - wordpress_add_php_repository | default(true)
   become: true
+  register: wordpress_remi_release
+  retries: 5
+  delay: 10
+  until: wordpress_remi_release is succeeded
 
 - name: Enable PHP repository module (RHEL/CentOS 8+)
   ansible.builtin.command:

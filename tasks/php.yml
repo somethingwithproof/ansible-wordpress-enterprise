@@ -22,6 +22,10 @@
     - ansible_facts.os_family == "RedHat"
     - ansible_facts.distribution_major_version | int < 10
   become: true
+  register: wordpress_remi_repository
+  retries: 5
+  delay: 10
+  until: wordpress_remi_repository is succeeded
 
 - name: Refresh the distribution facts after installing the Remi repository
   # The repository RPM can upgrade rocky-release during the first converge.
