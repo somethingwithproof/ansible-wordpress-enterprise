@@ -8,7 +8,8 @@ SPDX-License-Identifier: MIT
 ## [Unreleased]
 
 - Retry downloads of WP-CLI, repository keys and the Remi repository package, so
-  that a brief server error no longer stops a run.
+  that a brief server error no longer stops a run. The optional WP-CLI bash
+  completion is retried too, and still does not stop a run if it stays missing.
 - Remove a request for WordPress salts from wordpress.org. The role never used
   the response; it generates its own keys.
 - Install `wordpress_custom_plugins` and `wordpress_custom_themes` in a normal

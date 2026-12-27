@@ -4,8 +4,13 @@
 
 from __future__ import annotations
 
+import http.server
+import os
 import pathlib
 import re
+import subprocess
+import sys
+import threading
 
 import pytest
 import yaml
@@ -95,3 +100,62 @@ def test_tagged_runs_reject_two_active_custom_themes() -> None:
     task = next(t for t in entries if t["name"] == "Validate that at most one custom theme is active")
 
     assert task["tags"] == ["always"]
+
+
+@pytest.mark.parametrize(
+    ("failures", "options", "requests", "installed"),
+    [(2, [], 3, True), (99, [], 6, False), (0, ["--check"], 1, False)],
+)
+def test_optional_completion_is_retried_but_never_stops_a_run(
+    tmp_path: pathlib.Path, failures: int, options: list[str], requests: int, installed: bool
+) -> None:
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen.append(self.path)
+            self.send_response(503 if len(seen) <= failures else 200)
+            self.end_headers()
+            self.wfile.write(b"completion")
+
+        do_HEAD = do_GET
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    target = tmp_path / "wp-cli"
+    entries = yaml.safe_load((ROOT / "tasks" / "wpcli.yml").read_text())
+    tasks = [task for task in entries if "WP-CLI bash completion" in task["name"]]
+    download = tasks[0]
+    del download["become"]
+    download["delay"] = 0
+    download["ansible.builtin.get_url"] |= {"url": f"http://127.0.0.1:{server.server_port}/", "dest": str(target)}
+    playbook = tmp_path / "playbook.yml"
+    variables = {"ansible_python_interpreter": sys.executable}
+    playbook.write_text(
+        yaml.safe_dump([{"hosts": "localhost", "gather_facts": False, "vars": variables, "tasks": tasks}])
+    )
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("ANSIBLE_")}
+    environment |= {
+        "ANSIBLE_CONFIG": str(ROOT / "tests/fixtures/ansible.cfg"),
+        "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-tmp"),
+        "no_proxy": "127.0.0.1",
+    }
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "ansible.cli.playbook", "-i", "localhost,", "-c", "local", *options, str(playbook)],
+            capture_output=True,
+            text=True,
+            timeout=90,
+            env=environment,
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(seen) == requests
+    assert target.exists() is installed
+    assert ("could not be downloaded" in result.stdout) is (failures > 5)
