@@ -16,6 +16,8 @@ SPDX-License-Identifier: MIT
   review them before upgrading if you have set them. The validation phase now
   rejects entries without an `https://` source URL that ends in `.zip`, names that
   the standard lists also contain, and more than one active custom theme. Installed items are not replaced unless `force` is set.
+- Treat entries in `wordpress_plugins` and `wordpress_themes` without `state` as
+  present. They passed validation, then stopped the run during installation.
 - Add HTTP and HTTPS contracts for Ubuntu 26.04/PHP 8.5, Debian 13/PHP 8.4,
   and Rocky Linux 10/PHP 8.3 while retaining Ubuntu 24.04 LTS and Enterprise
   Linux 9 with PHP 8.3.
