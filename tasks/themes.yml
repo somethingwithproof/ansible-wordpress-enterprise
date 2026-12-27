@@ -38,6 +38,13 @@
   when: wordpress_custom_themes | default([]) | length > 0
 
   block:
+    - name: Require a directory name for each custom theme
+      ansible.builtin.assert:
+        that: item.name | default('') is match('^[A-Za-z0-9_][A-Za-z0-9._-]*$')
+        fail_msg: "Each custom theme needs a name that matches the directory in its archive."
+        quiet: true
+      loop: "{{ wordpress_custom_themes }}"
+
     - name: Require a zip archive for each custom theme
       ansible.builtin.assert:
         that: item.source.endswith('.zip')
@@ -69,8 +76,8 @@
     - name: Let the web user read the custom theme downloads
       ansible.builtin.file:
         path: "{{ wordpress_custom_theme_directory.path }}"
-        state: directory
-        mode: "0755"
+        owner: "{{ wordpress_system_user }}"
+        mode: "0700"
       become: true
       check_mode: false
       changed_when: false
@@ -79,7 +86,8 @@
       ansible.builtin.get_url:
         url: "{{ item.item.source }}"
         dest: "{{ wordpress_custom_theme_directory.path }}/{{ item.item.name }}.zip"
-        mode: "0644"
+        owner: "{{ wordpress_system_user }}"
+        mode: "0600"
         timeout: 30
       loop: "{{ wordpress_custom_theme_paths.results }}"
       loop_control:
