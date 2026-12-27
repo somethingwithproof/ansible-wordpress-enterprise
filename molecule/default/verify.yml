@@ -148,6 +148,7 @@
           - wordpress_http.content | length > 0
         fail_msg: WordPress returned an empty response
 
+    # The lts scenario uses this file too, so both inventories set these lists.
     - name: Read the state of the custom plugin and theme
       ansible.builtin.command:
         cmd: "{{ wordpress_role_defaults.wordpress_wpcli_bin }} {{ item.kind }} get {{ item.name }} --field=status --path={{ wordpress_install_dir }} --allow-root"
