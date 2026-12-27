@@ -341,7 +341,7 @@
     cmd: >
       {{ wordpress_wpcli_bin }} theme install {{ item.name }}
       {% if item.version is defined and item.version != 'latest' %}--version={{ item.version }}{% endif %}
-      {% if item.activate | default(false) %}--activate{% endif %}
+      {% if item.activate | default(false) and not wordpress_custom_theme_is_active %}--activate{% endif %}
       --path="{{ wordpress_install_dir }}"
   become: true
   become_user: "{{ wordpress_system_user }}"
@@ -351,6 +351,14 @@
     - item.state == "present"
   register: theme_install_result
   changed_when: "'already installed' not in theme_install_result.stdout"
+  vars:
+    # Activating both would switch a live site twice on every run.
+    wordpress_custom_theme_is_active: >-
+      {{ (wordpress_active_themes | rejectattr('state', 'defined') | list
+          + wordpress_active_themes | selectattr('state', 'defined') | selectattr('state', 'equalto', 'present') | list)
+         | length > 0 }}
+    wordpress_active_themes: >-
+      {{ wordpress_custom_themes | default([], true) | selectattr('activate', 'defined') | selectattr('activate') | list }}
 
 - name: Flush WordPress rewrite rules
   ansible.builtin.command:

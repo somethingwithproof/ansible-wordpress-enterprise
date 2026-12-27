@@ -20,7 +20,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TASKS = sorted((ROOT / "tasks").rglob("*.y*ml"))
-EXPECTED_TASK_FILE_COUNT = 27
+EXPECTED_TASK_FILE_COUNT = 28
 TEMPLATES = ROOT / "templates"
 BASELINE = pathlib.Path(__file__).with_name("missing_templates.yml")
 DEFAULT_VALUES = yaml.safe_load((ROOT / "defaults" / "main.yml").read_text())

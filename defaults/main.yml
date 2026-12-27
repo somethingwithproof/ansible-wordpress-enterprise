@@ -173,13 +173,16 @@ wordpress_plugins:
     version: "latest"
     state: "present"
 
-# Additional custom plugins. `name` must be the directory inside the .zip archive.
+# Additional custom plugins, installed from https:// .zip URLs. `name` must be the directory
+# inside the archive and must not also appear in wordpress_plugins. Installed
+# plugins are not replaced unless `force` is true, `activate: true` is applied on
+# every run, and entries with state "absent" are skipped, not removed.
 wordpress_custom_plugins: []
 # Example:
 # wordpress_custom_plugins:
 #   - name: "custom-plugin"
-#     version: "1.0.0"
 #     state: "present"
+#     activate: false
 #     source: "https://example.com/plugins/custom-plugin-1.0.0.zip"
 
 # ============================================================================
@@ -201,12 +204,16 @@ wordpress_themes:
     state: "present"
     activate: false
 
-# Additional custom themes. `name` must be the directory inside the .zip archive.
+# Additional custom themes, installed from https:// .zip URLs. `name` must be the directory
+# inside the archive and must not also appear in wordpress_themes. Installed
+# themes are not replaced unless `force` is true, `activate: true` is applied on
+# every run, and entries with state "absent" are skipped, not removed.
+# Only one custom theme can be active. It takes the place of an active one in
+# wordpress_themes.
 wordpress_custom_themes: []
 # Example:
 # wordpress_custom_themes:
 #   - name: "custom-theme"
-#     version: "1.0.0"
 #     state: "present"
 #     activate: false
 #     source: "https://example.com/themes/custom-theme-1.0.0.zip"

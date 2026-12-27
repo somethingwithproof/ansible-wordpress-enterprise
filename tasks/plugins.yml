@@ -34,101 +34,11 @@
   register: plugin_install_result
   changed_when: "'Success: Installed' in plugin_install_result.stdout"
 
-- name: Install WordPress plugins from custom sources
-  when: wordpress_custom_plugins | default([]) | length > 0
-
-  block:
-    - name: Require a directory name for each custom plugin
-      ansible.builtin.assert:
-        that: item.name | default('') is match('^[A-Za-z0-9_][A-Za-z0-9._-]*$')
-        fail_msg: "Each custom plugin needs a name that matches the directory in its archive."
-        quiet: true
-      loop: "{{ wordpress_custom_plugins }}"
-
-    - name: Require a zip archive for each custom plugin
-      ansible.builtin.assert:
-        that: item.source.endswith('.zip')
-        fail_msg: "The source of custom plugin {{ item.name }} must be a URL that ends in .zip."
-        quiet: true
-      loop: "{{ wordpress_custom_plugins }}"
-      when:
-        - item.state | default('present') == 'present'
-        - item.source is defined
-
-    - name: Check which custom plugins are installed
-      ansible.builtin.stat:
-        path: "{{ wordpress_install_dir }}/wp-content/plugins/{{ item.name }}"
-      loop: "{{ wordpress_custom_plugins }}"
-      become: true
-      register: wordpress_custom_plugin_paths
-
-    # A new directory for each run: a leftover or planted archive in a
-    # predictable /tmp path must never be installed.
-    - name: Create a download directory for custom plugins
-      ansible.builtin.tempfile:
-        state: directory
-        prefix: wordpress-plugins-
-      become: true
-      check_mode: false
-      changed_when: false
-      register: wordpress_custom_plugin_directory
-
-    - name: Let the web user read the custom plugin downloads
-      ansible.builtin.file:
-        path: "{{ wordpress_custom_plugin_directory.path }}"
-        owner: "{{ wordpress_system_user }}"
-        mode: "0700"
-      become: true
-      check_mode: false
-      changed_when: false
-
-    - name: Download custom plugin archives
-      ansible.builtin.get_url:
-        url: "{{ item.item.source }}"
-        dest: "{{ wordpress_custom_plugin_directory.path }}/{{ item.item.name }}.zip"
-        owner: "{{ wordpress_system_user }}"
-        mode: "0600"
-        timeout: 30
-      loop: "{{ wordpress_custom_plugin_paths.results }}"
-      loop_control:
-        label: "{{ item.item.name }}"
-      when:
-        - item.item.state | default('present') == 'present'
-        - item.item.source is defined
-        - not item.stat.exists or item.item.force | default(false)
-      become: true
-      register: wordpress_custom_plugin_download
-      retries: 5
-      delay: 10
-      until: wordpress_custom_plugin_download is succeeded
-
-    - name: Install custom plugins via WP-CLI
-      ansible.builtin.command:
-        cmd: >-
-          {{ wordpress_wpcli_bin }} plugin install {{ wordpress_custom_plugin_directory.path }}/{{ item.item.name }}.zip
-          {% if item.item.force | default(false) %}--force{% endif %}
-          --path={{ wordpress_install_dir }}
-      loop: "{{ wordpress_custom_plugin_paths.results }}"
-      loop_control:
-        label: "{{ item.item.name }}"
-      when:
-        - item.item.state | default('present') == 'present'
-        - item.item.source is defined
-        - not item.stat.exists or item.item.force | default(false)
-      become: true
-      become_user: "{{ wordpress_system_user }}"
-      register: custom_plugin_install_result
-      changed_when: "'Success: Installed' in custom_plugin_install_result.stdout"
-
-  always:
-    - name: Clean up downloaded plugin archives
-      ansible.builtin.file:
-        path: "{{ wordpress_custom_plugin_directory.path }}"
-        state: absent
-      become: true
-      check_mode: false
-      changed_when: false
-      when: wordpress_custom_plugin_directory.path is defined
+- name: Install custom plugins
+  ansible.builtin.include_tasks: custom_extensions.yml
+  vars:
+    wordpress_extension_kind: plugin
+    wordpress_extensions: "{{ wordpress_custom_plugins | default([], true) }}"
 
 - name: Activate WordPress plugins
   ansible.builtin.command:

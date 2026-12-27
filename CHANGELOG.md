@@ -11,9 +11,11 @@ SPDX-License-Identifier: MIT
   that a brief server error no longer stops a run.
 - Remove a request for WordPress salts from wordpress.org. The role never used
   the response; it generates its own keys.
-- Fix the custom plugin and theme tasks: install the downloaded archive, skip
-  what is already installed unless `force` is set, and accept only `.zip` URLs.
-  `tasks/main.yml` does not include these task files yet.
+- Install `wordpress_custom_plugins` and `wordpress_custom_themes` in a normal
+  run. The role accepted both lists but ignored them. Both are empty by default;
+  review them before upgrading if you have set them. The validation phase now
+  rejects entries without an `https://` source URL that ends in `.zip`, names that
+  the standard lists also contain, and more than one active custom theme. Installed items are not replaced unless `force` is set.
 - Add HTTP and HTTPS contracts for Ubuntu 26.04/PHP 8.5, Debian 13/PHP 8.4,
   and Rocky Linux 10/PHP 8.3 while retaining Ubuntu 24.04 LTS and Enterprise
   Linux 9 with PHP 8.3.

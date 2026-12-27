@@ -248,6 +248,66 @@
   loop: "{{ wordpress_themes | default([]) }}"
   when: wordpress_themes is defined
 
+- name: Validate custom plugins configuration
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.name is match('^[A-Za-z0-9_][A-Za-z0-9._-]*$')
+      - item.state | default('present') in ['present', 'absent']
+      - item.activate | default(false) is boolean
+      - item.force | default(false) is boolean
+      - item.state | default('present') == 'absent' or item.source | default('') is match('^https://.*[.]zip$')
+      - >-
+        item.state | default('present') == 'absent'
+        or item.name not in
+          (wordpress_plugins | default([], true) | rejectattr('state', 'defined') | map(attribute='name') | list)
+          + (wordpress_plugins | default([], true) | selectattr('state', 'defined')
+             | selectattr('state', 'equalto', 'present') | map(attribute='name') | list)
+    fail_msg: >-
+      Invalid custom plugin {{ item.name | default('without a name') }}. It needs a name that matches the directory
+      in its archive, an https:// source URL that ends in .zip, and a name that
+      wordpress_plugins does not also list. `state` must be present or absent; `activate` and `force` must be true or false.
+    success_msg: "Custom plugin configuration validation passed"
+  loop: "{{ wordpress_custom_plugins | default([], true) }}"
+  # Runs limited to the wordpress or configure tag install these items too.
+  tags: [always]
+
+- name: Validate custom themes configuration
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.name is match('^[A-Za-z0-9_][A-Za-z0-9._-]*$')
+      - item.state | default('present') in ['present', 'absent']
+      - item.activate | default(false) is boolean
+      - item.force | default(false) is boolean
+      - item.state | default('present') == 'absent' or item.source | default('') is match('^https://.*[.]zip$')
+      - >-
+        item.state | default('present') == 'absent'
+        or item.name not in
+          (wordpress_themes | default([], true) | rejectattr('state', 'defined') | map(attribute='name') | list)
+          + (wordpress_themes | default([], true) | selectattr('state', 'defined')
+             | selectattr('state', 'equalto', 'present') | map(attribute='name') | list)
+    fail_msg: >-
+      Invalid custom theme {{ item.name | default('without a name') }}. It needs a name that matches the directory
+      in its archive, an https:// source URL that ends in .zip, and a name that
+      wordpress_themes does not also list. `state` must be present or absent; `activate` and `force` must be true or false.
+    success_msg: "Custom theme configuration validation passed"
+  loop: "{{ wordpress_custom_themes | default([], true) }}"
+  # Runs limited to the wordpress or configure tag install these items too.
+  tags: [always]
+
+- name: Validate that at most one custom theme is active
+  ansible.builtin.assert:
+    that: (wordpress_active_themes | rejectattr('state', 'defined') | list | length)
+      + (wordpress_active_themes | selectattr('state', 'defined') | selectattr('state', 'equalto', 'present') | list | length) <= 1
+    fail_msg: >-
+      Invalid custom themes. WordPress has one active theme, so only one present item in wordpress_custom_themes can set `activate`.
+    success_msg: "Active custom theme validation passed"
+  vars:
+    wordpress_active_themes: >-
+      {{ wordpress_custom_themes | default([], true) | selectattr('activate', 'defined') | selectattr('activate') | list }}
+  tags: [always]
+
 # ============================================================================
 # Caching Configuration Validation
 # ============================================================================

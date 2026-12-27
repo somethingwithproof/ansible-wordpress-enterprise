@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
+# SPDX-License-Identifier: MIT
+---
+# Installs plugins or themes from zip archives.
+# Callers set wordpress_extension_kind (plugin or theme) and wordpress_extensions.
+# validate.yml checks the names and sources before the role changes anything.
+
+- name: Install custom plugins or themes
+  when: wordpress_extensions | length > 0
+
+  block:
+    - name: Check which custom items are installed
+      ansible.builtin.stat:
+        path: "{{ wordpress_install_dir }}/wp-content/{{ wordpress_extension_kind }}s/{{ item.name }}"
+      loop: "{{ wordpress_extensions }}"
+      become: true
+      register: wordpress_extension_paths
+
+    # A new directory for each run: a leftover or planted archive in a
+    # predictable /tmp path must never be installed.
+    - name: Create a download directory for custom items
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: wordpress-extensions-
+      become: true
+      check_mode: false
+      changed_when: false
+      register: wordpress_extension_directory
+
+    - name: Let the web user read the custom downloads
+      ansible.builtin.file:
+        path: "{{ wordpress_extension_directory.path }}"
+        owner: "{{ wordpress_system_user }}"
+        mode: "0700"
+      become: true
+      check_mode: false
+      changed_when: false
+
+    - name: Download custom archives
+      ansible.builtin.get_url:
+        url: "{{ item.item.source }}"
+        dest: "{{ wordpress_extension_directory.path }}/{{ item.item.name }}.zip"
+        owner: "{{ wordpress_system_user }}"
+        mode: "0600"
+        timeout: 30
+      loop: "{{ wordpress_extension_paths.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when:
+        - item.item.state | default('present') == 'present'
+        - item.item.source is defined
+        - not item.stat.exists or item.item.force | default(false)
+      become: true
+      register: wordpress_extension_download
+      retries: 5
+      delay: 10
+      until: wordpress_extension_download is succeeded
+
+    - name: Install custom archives via WP-CLI
+      ansible.builtin.command:
+        cmd: >-
+          {{ wordpress_wpcli_bin }} {{ wordpress_extension_kind }} install {{ wordpress_extension_directory.path }}/{{ item.item.name }}.zip
+          {% if item.item.force | default(false) %}--force{% endif %}
+          --path={{ wordpress_install_dir }}
+      loop: "{{ wordpress_extension_paths.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when:
+        - item.item.state | default('present') == 'present'
+        - item.item.source is defined
+        - not item.stat.exists or item.item.force | default(false)
+      become: true
+      become_user: "{{ wordpress_system_user }}"
+      register: wordpress_extension_install
+      changed_when: "'Success: Installed' in wordpress_extension_install.stdout"
+
+    - name: Activate custom items
+      ansible.builtin.command:
+        cmd: "{{ wordpress_wpcli_bin }} {{ wordpress_extension_kind }} activate {{ item.name }} --path={{ wordpress_install_dir }}"
+      loop: "{{ wordpress_extensions }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when:
+        - item.state | default('present') == 'present'
+        - item.source is defined
+        - item.activate | default(false)
+      become: true
+      become_user: "{{ wordpress_system_user }}"
+      register: wordpress_extension_activation
+      changed_when: "'Success: Activated' in wordpress_extension_activation.stdout or 'Success: Switched' in wordpress_extension_activation.stdout"
+
+  always:
+    - name: Clean up downloaded archives
+      ansible.builtin.file:
+        path: "{{ wordpress_extension_directory.path }}"
+        state: absent
+      become: true
+      check_mode: false
+      changed_when: false
+      when: wordpress_extension_directory.path is defined

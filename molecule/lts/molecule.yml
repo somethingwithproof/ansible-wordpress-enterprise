@@ -70,7 +70,19 @@ provisioner:
         wordpress_enable_memcached: false
         wordpress_enable_object_cache: false
         wordpress_plugins: []
-        wordpress_themes: []
+        # The active custom theme must win without switching themes on every run.
+        wordpress_themes:
+          - name: twentytwentyfour
+            state: present
+            activate: true
+        wordpress_custom_plugins:
+          - name: classic-editor
+            source: https://downloads.wordpress.org/plugin/classic-editor.1.6.7.zip
+            activate: true
+        wordpress_custom_themes:
+          - name: twentytwelve
+            source: https://downloads.wordpress.org/theme/twentytwelve.4.4.zip
+            activate: true
         wordpress_install_dir: /var/www/wordpress
     host_vars:
       ubuntu-26-nginx:
