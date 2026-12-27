@@ -80,6 +80,32 @@
   ansible.builtin.include_tasks: wordpress_configure.yml
   tags: [wordpress, configure]
 
+- name: Phase 6 | Install custom plugins
+  ansible.builtin.include_tasks:
+    file: custom_extensions.yml
+    apply:
+      tags: [wordpress, configure]
+  when:
+    - wordpress_install_wpcli | default(true) | bool
+    - wordpress_custom_plugins | default([], true) | length > 0
+  vars:
+    wordpress_extension_kind: plugin
+    wordpress_extensions: "{{ wordpress_custom_plugins }}"
+  tags: [wordpress, configure]
+
+- name: Phase 6 | Install custom themes
+  ansible.builtin.include_tasks:
+    file: custom_extensions.yml
+    apply:
+      tags: [wordpress, configure]
+  when:
+    - wordpress_install_wpcli | default(true) | bool
+    - wordpress_custom_themes | default([], true) | length > 0
+  vars:
+    wordpress_extension_kind: theme
+    wordpress_extensions: "{{ wordpress_custom_themes }}"
+  tags: [wordpress, configure]
+
 - name: Phase 7 | Configure TLS
   ansible.builtin.include_tasks: ssl.yml
   when: wordpress_enable_ssl | default(false) | bool
