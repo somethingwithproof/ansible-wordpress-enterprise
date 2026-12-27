@@ -22,6 +22,10 @@
     - not wpcli_binary.stat.exists or (wordpress_wpcli_force_update | default(false))
     - wordpress_wpcli_version | default('latest') != 'latest'
   become: true
+  register: wordpress_wpcli_download
+  retries: 5
+  delay: 10
+  until: wordpress_wpcli_download is succeeded
 
 - name: Download latest WP-CLI
   ansible.builtin.get_url:
@@ -35,6 +39,10 @@
     - not wpcli_binary.stat.exists or (wordpress_wpcli_force_update | default(false))
     - wordpress_wpcli_version | default('latest') == 'latest'
   become: true
+  register: wordpress_wpcli_download_latest
+  retries: 5
+  delay: 10
+  until: wordpress_wpcli_download_latest is succeeded
 
 - name: Verify WP-CLI download
   ansible.builtin.command:

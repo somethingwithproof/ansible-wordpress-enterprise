@@ -49,11 +49,15 @@
         - item.state | default('present') == 'present'
         - item.source is defined
         - item.source.endswith(('.zip', '.tar.gz'))
+      register: wordpress_custom_plugin_download
+      retries: 5
+      delay: 10
+      until: wordpress_custom_plugin_download is succeeded
 
     - name: Install custom plugins via WP-CLI
       ansible.builtin.command:
         cmd: >-
-          {{ wordpress_wpcli_bin }} plugin install /tmp/{{ item.name }}.zip
+          {{ wordpress_wpcli_bin }} plugin install /tmp/wordpress-plugin-{{ item.name }}.zip
           {% if item.force | default(false) %}--force{% endif %}
           --path={{ wordpress_install_dir }}
       loop: "{{ wordpress_custom_plugins | default([]) }}"

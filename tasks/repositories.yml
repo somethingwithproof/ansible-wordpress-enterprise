@@ -59,6 +59,10 @@
     - wordpress_add_php_repository | default(true)
     - ansible_facts.distribution == "Debian"
   become: true
+  register: wordpress_sury_key
+  retries: 5
+  delay: 10
+  until: wordpress_sury_key is succeeded
 
 - name: Add Sury PHP repository (Debian)
   ansible.builtin.apt_repository:
@@ -102,6 +106,10 @@
     - wordpress_add_nginx_repository | default(true)
     - wordpress_web_server == "nginx"
   become: true
+  register: wordpress_nginx_key
+  retries: 5
+  delay: 10
+  until: wordpress_nginx_key is succeeded
 
 - name: Add official Nginx repository (Debian/Ubuntu)
   ansible.builtin.apt_repository:
@@ -141,6 +149,10 @@
     - wordpress_add_mariadb_repository | default(true)
     - wordpress_db_engine == "mariadb"
   become: true
+  register: wordpress_mariadb_key
+  retries: 5
+  delay: 10
+  until: wordpress_mariadb_key is succeeded
 
 - name: Add MariaDB repository (Debian/Ubuntu)
   ansible.builtin.apt_repository:
@@ -179,6 +191,10 @@
     - ansible_facts.os_family == "Debian"
     - wordpress_add_nodejs_repository | default(false)
   become: true
+  register: wordpress_nodesource_key
+  retries: 5
+  delay: 10
+  until: wordpress_nodesource_key is succeeded
 
 - name: Add NodeSource repository (Debian/Ubuntu)
   ansible.builtin.apt_repository:
@@ -215,6 +231,10 @@
     - ansible_facts.os_family == "Debian"
     - wordpress_add_docker_repository | default(false)
   become: true
+  register: wordpress_docker_key
+  retries: 5
+  delay: 10
+  until: wordpress_docker_key is succeeded
 
 - name: Add Docker repository (Debian/Ubuntu)
   ansible.builtin.apt_repository:
