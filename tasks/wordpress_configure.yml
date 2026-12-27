@@ -325,14 +325,14 @@
     cmd: >
       {{ wordpress_wpcli_bin }} plugin install {{ item.name }}
       {% if item.version is defined and item.version != 'latest' %}--version={{ item.version }}{% endif %}
-      {% if item.state == 'present' %}--activate{% endif %}
+      {% if item.state | default('present') == 'present' %}--activate{% endif %}
       --path="{{ wordpress_install_dir }}"
   become: true
   become_user: "{{ wordpress_system_user }}"
   loop: "{{ wordpress_plugins }}"
   when:
     - wordpress_install_wpcli | bool
-    - item.state == "present"
+    - item.state | default('present') == 'present'
   register: plugin_install_result
   changed_when: "'already installed' not in plugin_install_result.stdout"
 
@@ -348,7 +348,7 @@
   loop: "{{ wordpress_themes }}"
   when:
     - wordpress_install_wpcli | bool
-    - item.state == "present"
+    - item.state | default('present') == 'present'
   register: theme_install_result
   changed_when: "'already installed' not in theme_install_result.stdout"
   vars:
