@@ -7,6 +7,13 @@ SPDX-License-Identifier: MIT
 
 ## [Unreleased]
 
+- Retry downloads of WP-CLI, repository keys and the Remi repository package, so
+  that a brief server error no longer stops a run.
+- Remove a request for WordPress salts from wordpress.org. The role never used
+  the response; it generates its own keys.
+- Fix the custom plugin and theme tasks: install the downloaded archive, skip
+  what is already installed unless `force` is set, and accept only `.zip` URLs.
+  `tasks/main.yml` does not include these task files yet.
 - Add HTTP and HTTPS contracts for Ubuntu 26.04/PHP 8.5, Debian 13/PHP 8.4,
   and Rocky Linux 10/PHP 8.3 while retaining Ubuntu 24.04 LTS and Enterprise
   Linux 9 with PHP 8.3.
