@@ -116,6 +116,12 @@
   become: true
   when: wordpress_wpcli_bash_completion | default(true)
   register: wordpress_wpcli_completion
+  retries: 5
+  delay: 10
+  # Check mode reports a download as changed, without a status code.
+  until: >-
+    wordpress_wpcli_completion.changed | default(false)
+    or wordpress_wpcli_completion.status_code | default(-1) | int in [200, 304]
   failed_when: false
 
 - name: Report a missing WP-CLI bash completion
@@ -123,6 +129,7 @@
     msg: "wp-cli bash completion was not installed: {{ wordpress_wpcli_completion.msg | default('') }}"
   when:
     - not wordpress_wpcli_completion.skipped | default(false)
+    - not wordpress_wpcli_completion.changed | default(false)
     - wordpress_wpcli_completion.status_code | default(-1) | int not in [200, 304]
 
 - name: Verify WP-CLI installation
