@@ -3,7 +3,7 @@
 # Development controller for supported Ubuntu and Rocky Linux targets.
 ARG BASE_IMAGE=ubuntu:24.04
 # Docker CLI 29.9.2, pinned by digest.
-FROM docker@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679 AS docker-cli
+FROM docker@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c AS docker-cli
 FROM ${BASE_IMAGE}
 
 LABEL maintainer="Thomas Vincent <thomasvincent@users.noreply.github.com>"
